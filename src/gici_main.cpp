@@ -38,15 +38,25 @@ int main(int argc, char** argv)
       option_tools::safeGet(yaml_node["logging"], "enable", &enable_logging) && 
       enable_logging == true) {
     YAML::Node logging_node = yaml_node["logging"];
+    int min_log_level = FLAGS_minloglevel;
+    bool log_to_stderr = FLAGS_alsologtostderr;
+    bool log_to_stderr_only = FLAGS_logtostderr;
+    std::string log_directory = FLAGS_log_dir;
+
+    option_tools::safeGet(logging_node, "min_log_level", &min_log_level);
+    option_tools::safeGet(logging_node, "log_to_stderr", &log_to_stderr);
+    option_tools::safeGet(logging_node, "log_to_stderr_only", &log_to_stderr_only);
+    option_tools::safeGet(logging_node, "file_directory", &log_directory);
+
+    FLAGS_minloglevel = min_log_level;
+    FLAGS_alsologtostderr = log_to_stderr;
+    FLAGS_logtostderr = log_to_stderr_only;
+    FLAGS_log_dir = log_directory;
+
     google::InitGoogleLogging("gici");
-    int min_log_level = 0;
-    if (option_tools::safeGet(
-        logging_node, "min_log_level", &min_log_level)) {
-      FLAGS_minloglevel = min_log_level;
-    }
-    option_tools::safeGet(logging_node, "log_to_stderr", &FLAGS_logtostderr);
-    option_tools::safeGet(logging_node, "file_directory", &FLAGS_log_dir);
-    if (FLAGS_logtostderr) FLAGS_stderrthreshold = min_log_level;
+
+    if (FLAGS_alsologtostderr || FLAGS_logtostderr)
+      FLAGS_stderrthreshold = FLAGS_minloglevel;
     else FLAGS_stderrthreshold = 5;
   }
 
